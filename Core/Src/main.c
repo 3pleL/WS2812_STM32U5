@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "visEffect.h"
 
 /* USER CODE END Includes */
 
@@ -93,6 +94,7 @@ int main(void) {
   MX_GPIO_Init();
   MX_ICACHE_Init();
   /* USER CODE BEGIN 2 */
+  visInit();
 
   /* USER CODE END 2 */
 
@@ -107,9 +109,14 @@ int main(void) {
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  uint32_t lastLedToggle = HAL_GetTick();
   while (1) {
-    BSP_LED_Toggle(LED_BLUE);
-    HAL_Delay(500);
+    const uint32_t now = HAL_GetTick();
+    if ((now - lastLedToggle) >= 500u) {
+      lastLedToggle = now;
+      BSP_LED_Toggle(LED_BLUE);
+    }
+    visHandle();
     /* USER CODE END WHILE */
     /* USER CODE BEGIN 3 */
   }

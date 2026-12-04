@@ -16,7 +16,11 @@
             "cwd": "${workspaceFolder}",
             "runToEntryPoint": "main",
             "preLaunchTask": "STM32: Build Debug",
-            "showDevDebugOutput": "raw"
+            "showDevDebugOutput": "raw",
+            "liveWatch": {
+                "enabled": true,
+                "samplesPerSecond": 4
+            }
         }
     ]
 }
