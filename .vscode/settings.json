@@ -1,0 +1,4 @@
+{
+    "cmake.useCMakePresets": "always",
+    "stm32.cubeCLTPath": "C:/ST/STM32CubeCLT_1.22.0"
+}

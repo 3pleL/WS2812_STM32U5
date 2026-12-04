@@ -1,0 +1,117 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "STM32: Configure Debug",
+            "type": "process",
+            "command": "${config:stm32.cubeCLTPath}/CMake/bin/cmake.exe",
+            "args": [
+                "--preset",
+                "Debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "${config:stm32.cubeCLTPath}/Ninja/bin;${config:stm32.cubeCLTPath}/GNU-tools-for-STM32/bin;${env:PATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Debug",
+            "type": "process",
+            "command": "${config:stm32.cubeCLTPath}/CMake/bin/cmake.exe",
+            "args": [
+                "--build",
+                "--preset",
+                "Debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "${config:stm32.cubeCLTPath}/Ninja/bin;${config:stm32.cubeCLTPath}/GNU-tools-for-STM32/bin;${env:PATH}"
+                }
+            },
+            "dependsOn": "STM32: Configure Debug",
+            "dependsOrder": "sequence",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Configure Release",
+            "type": "process",
+            "command": "${config:stm32.cubeCLTPath}/CMake/bin/cmake.exe",
+            "args": [
+                "--preset",
+                "Release"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "${config:stm32.cubeCLTPath}/Ninja/bin;${config:stm32.cubeCLTPath}/GNU-tools-for-STM32/bin;${env:PATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Build Release",
+            "type": "process",
+            "command": "${config:stm32.cubeCLTPath}/CMake/bin/cmake.exe",
+            "args": [
+                "--build",
+                "--preset",
+                "Release"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "${config:stm32.cubeCLTPath}/Ninja/bin;${config:stm32.cubeCLTPath}/GNU-tools-for-STM32/bin;${env:PATH}"
+                }
+            },
+            "dependsOn": "STM32: Configure Release",
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Flash Debug (ST-LINK)",
+            "type": "process",
+            "command": "${config:stm32.cubeCLTPath}/STM32CubeProgrammer/bin/STM32_Programmer_CLI.exe",
+            "args": [
+                "-c",
+                "port=SWD",
+                "-w",
+                "${workspaceFolder}/build/Debug/WS2812_STM32U5.elf",
+                "-v",
+                "-rst"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build Debug",
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "STM32: Flash Release (ST-LINK)",
+            "type": "process",
+            "command": "${config:stm32.cubeCLTPath}/STM32CubeProgrammer/bin/STM32_Programmer_CLI.exe",
+            "args": [
+                "-c",
+                "port=SWD",
+                "-w",
+                "${workspaceFolder}/build/Release/WS2812_STM32U5.elf",
+                "-v",
+                "-rst"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "dependsOn": "STM32: Build Release",
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        }
+    ]
+}

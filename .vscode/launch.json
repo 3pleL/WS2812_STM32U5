@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "STM32U575: Debug via ST-LINK",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "stlink",
+            "serverpath": "${config:stm32.cubeCLTPath}/STLink-gdb-server/bin/ST-LINK_gdbserver.exe",
+            "gdbPath": "${config:stm32.cubeCLTPath}/GNU-tools-for-STM32/bin/arm-none-eabi-gdb.exe",
+            "armToolchainPath": "${config:stm32.cubeCLTPath}/GNU-tools-for-STM32/bin",
+            "armToolchainPrefix": "arm-none-eabi",
+            "device": "STM32U575ZITxQ",
+            "interface": "swd",
+            "executable": "${workspaceFolder}/build/Debug/WS2812_STM32U5.elf",
+            "cwd": "${workspaceFolder}",
+            "runToEntryPoint": "main",
+            "preLaunchTask": "STM32: Build Debug",
+            "showDevDebugOutput": "raw"
+        }
+    ]
+}
