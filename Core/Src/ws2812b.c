@@ -257,7 +257,8 @@ static void TIM1_start_reset_pulse(void) {
 // One GPDMA1 channel per TIM1 request. Every bit period (1.25 us):
 //   dmaUpdate: TIM1_UP  -> writes PINS to BSRR (low half): all strips high
 //   dmaCC1:    TIM1_CH1 -> writes the next bit-buffer word to BSRR + 2 (high
-//                          half): a 1 bit pulls that strip low early
+//                          half): a 0 data bit (buffer bit set) pulls the
+//                          strip low at T0H
 //   dmaCC2:    TIM1_CH2 -> writes PINS to BSRR + 2: all strips low
 // Only dmaCC2 has an interrupt (block transfer complete = end of the data
 // phase).

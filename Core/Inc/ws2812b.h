@@ -40,6 +40,8 @@
 #define WS2812_BUFFER_COUNT 4
 #endif
 
+// Reset interval in microseconds. At the current 160 MHz TIM1 clock, the
+// 16-bit timer limits this to 409 us; larger values fail during initialization.
 #ifndef WS2812B_RESET_US
 #define WS2812B_RESET_US 300
 #endif
@@ -105,7 +107,6 @@ void ws2812b_handle();
 typedef struct WS2812_BufferItem {
   uint8_t *frameBufferPointer;
   uint32_t frameBufferSize;
-  uint32_t frameBufferCounter;
   uint8_t channel; // digital output pin/channel
 } WS2812_BufferItem;
 

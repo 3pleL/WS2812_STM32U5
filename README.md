@@ -25,9 +25,10 @@ The CMake Debug and Release presets are also available directly from CMake Tools
 
 ## Flash
 
-Run the **STM32: Flash Debug (ST-LINK)** task. It builds Debug first, programs the
-ELF over SWD, verifies it, and resets the target. Alternatively, open STM32CubeProgrammer
-and connect using ST-LINK/SWD.
+For normal operation, run **STM32: Flash Release (ST-LINK)**. It builds the
+optimized Release firmware first, programs the ELF over SWD, verifies it, and
+resets the target. Use **STM32: Flash Debug (ST-LINK)** when debugging is needed.
+Alternatively, open STM32CubeProgrammer and connect using ST-LINK/SWD.
 
 ## Debug
 
@@ -51,8 +52,11 @@ TIM1 update, compare 1, and compare 2 events, write GPIOC BSRR halfwords to
 set and clear the four data pins in parallel. The CPU converts each RGB frame
 to WS2812B GRB bit data in a double buffer; DMA sends one buffer while the CPU
 can prepare the next. After the last bit, TIM1 holds all outputs low for the
-configured 300 us reset interval. The driver is non-blocking and reports DMA
-errors in `ws2812b.dmaError`; an error also latches the red user LED on.
+configured 300 us reset interval. At the current 160 MHz TIM1 clock, the
+16-bit timer supports reset intervals up to 409 us; larger `WS2812B_RESET_US`
+values cause initialization to enter `Error_Handler()`. The driver is
+non-blocking and reports DMA errors in `ws2812b.dmaError`; an error also latches
+the red user LED on.
 
 ### Pinout
 
@@ -96,10 +100,44 @@ Scope results (2026-12-04; MSI-derived clock, about 1.1% fast):
 | Bit period | 1.240 us (nominal 1.25 us) |
 | T0H / T1H | Reported in tolerance; exact cursor readings not retained |
 | 12 LEDs per strip, PD6 conversion (Debug / Release) | about 430 us / 126 us |
-| 12 LEDs per strip, PD7 high (Release) | about 660 us |
+| 12 LEDs per strip, PD7 high (Debug) | about 660 us |
 | 320 LEDs configured, PD6 conversion (Release) | 3.390 ms |
 | 320 LEDs configured, PD7 high (Release) | 9.765 ms (+/- 0.005 ms) |
 | 320 LEDs configured, PD7 period | about 10.851 ms |
+
+### Differences from the original STM32F4 driver
+
+The timer and DMA scheme is the same as in the original driver: on every bit,
+TIM1 update, CC1 and CC2 trigger three DMA transfers to the GPIO BSRR register.
+The way the bit data reaches the DMA is different. The U5 port trades RAM for
+fewer interrupts.
+
+| Aspect | Original F4 driver | This U5 port |
+| --- | --- | --- |
+| Bit buffer | 2 LEDs (48 halfwords, 96 bytes), independent of the LED count | Two full frames, `2 x 24 x WS2812B_NUMBER_OF_LEDS` halfwords: 1,152 bytes at 12 LEDs, 30,720 bytes at 320 LEDs |
+| DMA mode | Circular, refilled during transmission | Normal mode, the whole frame is sent as one block and re-armed per frame |
+| Interrupts per frame | Half- and full-transfer interrupt for every LED (one every 30 us, 320 per frame at 320 LEDs) | One CC2 transfer-complete interrupt and one TIM1 update interrupt (end of reset) |
+| Where the conversion runs | In the DMA interrupt, one LED per interrupt, with a 30 us deadline | In the main loop (`ws2812b_handle()`), no deadline; it overlaps the transmission of the previous frame |
+| Conversion code | Bit-banding (`SETPIX_4`), Cortex-M4 only | Portable loop; the Cortex-M33 has no bit-banding |
+| Application framebuffers | Read during the whole transmission; must not change until `transferComplete` | Free again as soon as the frame is converted (`startTransfer` cleared) |
+| End of frame | Extra zero pixel because the circular DMA does not stop at the last bit | Exact block length; CC2 transfer complete marks the last bit |
+| Reset pulse | About 50 us | `WS2812B_RESET_US`, default 300 us (newer WS2812B parts need more than 280 us) |
+| LED count | Multiples of two | Any count up to 1,365 (GPDMA block-size limit, checked at compile time) |
+| Short framebuffers | Wrap around (modulo) | Missing LEDs are sent black |
+| DMA errors | Empty callback | `ws2812b.dmaError` bits, red LED latched on, frame ended cleanly |
+
+Consequences of the full-frame buffer:
+
+- RAM grows linearly with the LED count: 48 bytes per LED for the two bit
+  buffers (24 halfwords per buffer), on top of the 3 bytes per LED and strip in
+  the application framebuffers.
+- The interrupt load no longer depends on the LED count, and no interrupt has
+  a hard per-LED deadline. In Release, converting 4 x 320 LEDs takes about
+  3.4 ms in the main loop.
+- The Debug build (`-O0`) converts at about 36 us per LED, which is slower
+  than the 30 us per LED on the wire. With the full-frame buffer this only
+  lowers the frame rate. A per-LED refill scheme like the F4 one would not keep
+  up in Debug.
 
 ### Attribution and license
 

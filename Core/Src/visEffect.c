@@ -24,8 +24,8 @@
 static uint8_t frameBuffer[3u * WS2812B_NUMBER_OF_LEDS];
 static uint8_t frameBuffer2[3u * WS2812B_NUMBER_OF_LEDS];
 
-// T14 colour check (temporary): 1 = strip 1 red, strip 2 green, strip 3 blue,
-// strip 4 rainbow. Set to 0 for the normal rainbow/dots effects.
+// Optional colour-order diagnostic: 1 = strip 1 red, strip 2 green, strip 3
+// blue, strip 4 rainbow. Keep disabled for the normal rainbow/dots effects.
 #define VIS_COLOR_TEST 0
 
 #if VIS_COLOR_TEST
@@ -51,51 +51,47 @@ uint32_t Wheel(uint8_t WheelPos) {
   return newColor(WheelPos * 3, 255 - WheelPos * 3, 0);
 }
 
-void visRainbow(uint8_t *frameBuffer, uint32_t frameBufferSize,
-                uint32_t effectLength) {
+void visRainbow(uint8_t *buf, uint32_t frameBufferSize, uint32_t effectLength) {
   uint32_t i;
   static uint8_t x = 0;
 
   x += 1;
 
-  if (x == 256 * 5)
-    x = 0;
-
   for (i = 0; i < frameBufferSize / 3; i++) {
     uint32_t color = Wheel(((i * 256) / effectLength + x) & 0xFF);
 
-    frameBuffer[i * 3 + 0] = Red(color);
-    frameBuffer[i * 3 + 1] = Green(color);
-    frameBuffer[i * 3 + 2] = Blue(color);
+    buf[i * 3 + 0] = Red(color);
+    buf[i * 3 + 1] = Green(color);
+    buf[i * 3 + 2] = Blue(color);
   }
 }
 
-void visDots(uint8_t *frameBuffer, uint32_t frameBufferSize, uint32_t random,
-             uint32_t fadeOutFactor) {
+void visDots(uint8_t *buf, uint32_t frameBufferSize, uint32_t random,
+             uint8_t fadeOutFactor) {
   uint32_t i;
 
   for (i = 0; i < frameBufferSize / 3; i++) {
 
     if (rand() % random == 0) {
-      frameBuffer[i * 3 + 0] = 255;
-      frameBuffer[i * 3 + 1] = 255;
-      frameBuffer[i * 3 + 2] = 255;
+      buf[i * 3 + 0] = 255;
+      buf[i * 3 + 1] = 255;
+      buf[i * 3 + 2] = 255;
     }
 
-    if (frameBuffer[i * 3 + 0] > fadeOutFactor)
-      frameBuffer[i * 3 + 0] -= frameBuffer[i * 3 + 0] / fadeOutFactor;
+    if (buf[i * 3 + 0] > fadeOutFactor)
+      buf[i * 3 + 0] -= buf[i * 3 + 0] / fadeOutFactor;
     else
-      frameBuffer[i * 3 + 0] = 0;
+      buf[i * 3 + 0] = 0;
 
-    if (frameBuffer[i * 3 + 1] > fadeOutFactor)
-      frameBuffer[i * 3 + 1] -= frameBuffer[i * 3 + 1] / fadeOutFactor;
+    if (buf[i * 3 + 1] > fadeOutFactor)
+      buf[i * 3 + 1] -= buf[i * 3 + 1] / fadeOutFactor;
     else
-      frameBuffer[i * 3 + 1] = 0;
+      buf[i * 3 + 1] = 0;
 
-    if (frameBuffer[i * 3 + 2] > fadeOutFactor)
-      frameBuffer[i * 3 + 2] -= frameBuffer[i * 3 + 2] / fadeOutFactor;
+    if (buf[i * 3 + 2] > fadeOutFactor)
+      buf[i * 3 + 2] -= buf[i * 3 + 2] / fadeOutFactor;
     else
-      frameBuffer[i * 3 + 2] = 0;
+      buf[i * 3 + 2] = 0;
   }
 }
 
